@@ -1,0 +1,42 @@
+{
+  "manifestVersion": 2,
+  "execution": "trusted-worker",
+  "id": "prompt-studio",
+  "name": "Prompt Studio",
+  "version": "2.0.0",
+  "description": "Turn rough notes into grounded prompts with four modes. Works offline out of the box; optionally bring your own OpenAI-compatible endpoint.",
+  "license": "MIT",
+  "author": {
+    "name": "Stanley Tejakusuma",
+    "url": "https://github.com/stanleytejakusuma"
+  },
+  "repository": "https://github.com/stanleytejakusuma/orca-prompt-studio",
+  "homepage": "https://github.com/stanleytejakusuma/orca-prompt-studio#readme",
+  "engines": { "orca": ">=1.4.274" },
+  "icon": "icon.png",
+  "main": "worker.mjs",
+  "capabilities": [{ "kind": "settings:own" }],
+  "contributes": {
+    "settings": [
+      { "key": "endpointUrl", "type": "string", "default": "", "title": "Endpoint URL", "description": "OpenAI-compatible chat completions URL, e.g. http://127.0.0.1:11434/v1/chat/completions. http:// is allowed only for loopback/private hosts." },
+      { "key": "model", "type": "string", "default": "", "title": "Model", "description": "Model name, e.g. qwen2.5-coder:14b or gpt-4o-mini." },
+      { "key": "apiKeyEnvVar", "type": "string", "default": "", "title": "API key environment variable", "description": "Optional NAME of an environment variable on this machine that holds a Bearer key. Never paste the key itself here." }
+    ],
+    "commands": [
+      { "id": "prompt-studio.open", "title": "Prompt Studio: Open", "when": "global" }
+    ],
+    "panels": [
+      {
+        "id": "studio",
+        "title": "Prompt Studio",
+        "icon": {
+          "path": "M15 4V2 M15 16v-2 M8 9h2 M20 9h2 M17.8 11.8 19 13 M15 9h.01 M17.8 6.2 19 5 M3 21l9-9 M12.2 6.2 11 5",
+          "viewBox": "0 0 24 24",
+          "mode": "stroke"
+        },
+        "entry": "panel.html",
+        "ui": "html"
+      }
+    ]
+  }
+}

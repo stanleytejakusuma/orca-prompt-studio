@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline';">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prompt Studio</title>
+  <style>
+    :root { --bg: var(--orca-background, #0b0e14); --fg: var(--orca-foreground, #bfbdb6); --muted: var(--orca-muted-foreground, #8b93a3); --card: var(--orca-card, #0f131a); --border: var(--orca-border, #1f2430); --accent: #e6b450; --accent-tint: rgba(230, 180, 80, 0.10); --ok: #7fd962; --bad: #f07178; }
+    * { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: #2a303d transparent; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #2a303d; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3a4252; }
+    ::-webkit-scrollbar-corner { background: transparent; }
+    html { background: var(--bg); }
+    body { margin: 0; padding: 10px; font: 13px/1.5 system-ui, sans-serif; color: var(--fg); background: var(--bg); }
+    main { display: grid; gap: 8px; min-width: 0; max-width: 520px; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+    h1 { margin: 0; font-size: 14px; font-weight: 600; color: #e6e1cf; }
+    .pill { display: inline-block; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
+    .pill[data-on="true"] { color: var(--ok); border-color: rgba(127, 217, 98, 0.4); }
+    .modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+    .mode { display: grid; gap: 1px; align-content: start; text-align: left; min-width: 0; padding: 7px 9px; color: var(--fg); background: var(--card); border: 1px solid var(--border); border-radius: 6px; cursor: pointer; font: inherit; }
+    .mode:hover { border-color: #2f3647; }
+    .mode[aria-pressed="true"] { border: 1px solid var(--accent); background: var(--accent-tint); }
+    .mode .title { font-size: 12px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+    .mode .sub { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .guide { display: grid; gap: 3px; padding: 7px 9px; font-size: 11.5px; line-height: 1.45; background: rgba(230, 180, 80, 0.04); border: 1px solid var(--border); border-radius: 6px; min-width: 0; }
+    .guide .gl { overflow-wrap: anywhere; color: var(--muted); }
+    .guide .gl b { color: var(--fg); font-weight: 600; }
+    details.all { margin-top: 2px; }
+    details.all > summary { font-size: 11px; color: var(--muted); }
+    details.all > summary:hover { color: var(--fg); }
+    .all-list { display: grid; gap: 6px; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border); }
+    .all-item { display: grid; gap: 1px; font-size: 11.5px; color: var(--muted); overflow-wrap: anywhere; }
+    .all-item .at { color: var(--fg); font-weight: 600; }
+    textarea, input { width: 100%; min-width: 0; padding: 8px 9px; font: inherit; color: var(--fg); background: var(--card); border: 1px solid var(--border); border-radius: 6px; }
+    textarea::placeholder, input::placeholder { color: #7c8496; }
+    textarea#raw { resize: vertical; min-height: 96px; box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35); }
+    textarea:focus, input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(230, 180, 80, 0.25); }
+    button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+    details.queue-box { border: 1px solid var(--border); border-radius: 6px; background: var(--card); padding: 0 9px; }
+    summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 6px; padding: 7px 0; }
+    summary::-webkit-details-marker { display: none; }
+    summary::before { content: ''; width: 5px; height: 5px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: rotate(-45deg); transition: transform .12s; flex: none; margin: 0 2px; }
+    details[open] > summary::before { transform: rotate(45deg); }
+    .qtitle { font-weight: 600; font-size: 12px; }
+    .count { font-size: 11px; padding: 0 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); color: var(--muted); }
+    .qbody { display: grid; gap: 6px; padding-bottom: 9px; }
+    .qexplain { margin: 0; font-size: 11px; color: var(--muted); }
+    .qrow { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px; }
+    .qlabelrow { display: block; }
+    .queue { display: flex; flex-wrap: wrap; gap: 4px; }
+    .q { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 1px 2px 1px 8px; font-size: 11px; border: 1px solid var(--border); border-radius: 999px; background: rgba(255, 255, 255, 0.03); }
+    .q span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+    .q button { padding: 0 6px; line-height: 18px; min-height: 0; border: 0; background: transparent; color: var(--muted); cursor: pointer; font: inherit; }
+    .q button:hover { color: var(--bad); }
+    button.act { min-height: 30px; padding: 4px 12px; font: inherit; font-size: 12px; color: var(--fg); background: var(--card); border: 1px solid var(--border); border-radius: 6px; cursor: pointer; }
+    button.act:hover:not(:disabled) { border-color: #2f3647; }
+    button.primary { color: #14110a; background: var(--accent); border-color: var(--accent); font-weight: 600; }
+    button.primary:hover:not(:disabled) { border-color: var(--accent); filter: brightness(1.08); }
+    button:disabled { opacity: .5; cursor: default; }
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .actions #offline { order: 1; }
+    .actions #model { order: 2; }
+    .actions[data-configured="true"] #model { order: 1; }
+    .actions[data-configured="true"] #offline { order: 2; }
+    .hint { margin: 0; font-size: 11px; line-height: 1.4; color: var(--muted); overflow-wrap: anywhere; }
+    .empty { margin: 0; padding: 8px 9px; font-size: 11.5px; color: var(--muted); border: 1px dashed var(--border); border-radius: 6px; }
+    .out { display: grid; gap: 6px; min-width: 0; }
+    .outbar { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .outbar #copied { flex: 1; min-width: 0; font-size: 11px; color: var(--muted); overflow-wrap: anywhere; }
+    .warn { padding: 6px 9px; font-size: 11.5px; color: var(--bad); border: 1px solid rgba(240, 113, 120, 0.5); border-radius: 6px; overflow-wrap: anywhere; }
+    pre#output { margin: 0; max-height: 360px; overflow: auto; padding: 9px 10px; font: 12px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--fg); background: var(--card); border: 1px solid var(--border); border-radius: 6px; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Prompt Studio</h1>
+      <span id="pill" class="pill" data-on="false">● Offline</span>
+    </header>
+
+    <div id="modes" class="modes" role="group" aria-label="Mode"></div>
+    <div id="mode-guide" class="guide" aria-live="polite">
+      <div id="guide-use" class="gl"></div>
+      <div id="guide-skip" class="gl"></div>
+      <details id="all-modes-guide" class="all">
+        <summary>Compare all 4</summary>
+        <div id="all-list" class="all-list"></div>
+      </details>
+    </div>
+
+    <textarea id="raw" aria-label="Raw input" placeholder="Paste rough notes or voice dictation..."></textarea>
+
+    <details class="queue-box">
+      <summary><span class="qtitle">Attach Quotes</span><span class="count"><span id="qcount">0</span>/12</span></summary>
+      <div class="qbody">
+        <p class="qexplain">Pin exact code, errors, or specs as P1–P12 data blocks so the prompt stays grounded.</p>
+        <input id="qlabel" aria-label="Quote label" placeholder="Label (optional)" maxlength="60">
+        <div class="qrow">
+          <textarea id="qsnippet" aria-label="Quote text" placeholder="Text to quote..." style="min-height:34px"></textarea>
+          <button id="qadd" class="act" type="button">+ Add</button>
+          <button id="qclear" class="act" type="button">Clear</button>
+        </div>
+        <div id="queue" class="queue"></div>
+      </div>
+    </details>
+
+    <div id="actions" class="actions" data-configured="false">
+      <button id="offline" class="act primary" type="button" title="Instant local template — zero network, 0ms">Format Offline</button>
+      <button id="model" class="act" type="button" title="Configure an OpenAI-compatible LLM in Settings → Plugins → Prompt Studio" disabled>Use Model</button>
+    </div>
+    <p id="hint" class="hint">Offline = instant local template. Add an LLM in Settings → Plugins → Prompt Studio for AI rewrites.</p>
+
+    <p id="empty" class="empty">Refined prompt appears here — copy &amp; paste into any chat</p>
+    <div id="result" class="out" hidden>
+      <div class="outbar">
+        <span id="source" class="pill">Offline Template</span>
+        <button id="copy" class="act primary" type="button" disabled>Copy</button>
+        <span id="copied" role="status"></span>
+      </div>
+      <div id="warning" class="warn" role="alert" hidden></div>
+      <pre id="output" aria-live="polite"></pre>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      var $ = function (id) { return document.getElementById(id); };
+      var MAX_QUOTES = 12;
+      var state = { modes: [], mode: 'promptify', quotes: [], configured: false, model: '', host: '', output: '', busy: false };
+      var disposed = false;
+      var copyTimer = null;
+
+      function el(tag, props, kids) {
+        var n = document.createElement(tag);
+        Object.keys(props || {}).forEach(function (k) { if (k === 'text') n.textContent = props[k]; else n.setAttribute(k, props[k]); });
+        (kids || []).forEach(function (c) { n.appendChild(c); });
+        return n;
+      }
+
+      function guideLine(label, text) {
+        return [el('b', { text: label }), document.createTextNode(text)];
+      }
+      function setLine(id, label, text) {
+        var box = $(id);
+        box.replaceChildren.apply(box, guideLine(label, text));
+      }
+
+      function renderGuide() {
+        var m = state.modes.filter(function (x) { return x.id === state.mode; })[0];
+        if (!m) return;
+        setLine('guide-use', 'Use when: ', m.bestWhen);
+        setLine('guide-skip', 'Skip when: ', m.skipWhen);
+      }
+
+      function renderAll() {
+        var box = $('all-list');
+        box.replaceChildren.apply(box, state.modes.map(function (m) {
+          return el('div', { 'class': 'all-item' }, [
+            el('span', { 'class': 'at', text: m.title }),
+            el('span', {}, guideLine('Use when: ', m.bestWhen)),
+            el('span', {}, guideLine('Skip when: ', m.skipWhen))
+          ]);
+        }));
+      }
+
+      function renderModes() {
+        var box = $('modes');
+        box.replaceChildren.apply(box, state.modes.map(function (m) {
+          var b = el('button', { type: 'button', 'class': 'mode', 'aria-pressed': String(m.id === state.mode), 'data-mode': m.id, title: m.badge }, [
+            el('span', { 'class': 'title', text: m.title }),
+            el('span', { 'class': 'sub', text: m.badge })
+          ]);
+          b.addEventListener('click', function () { state.mode = m.id; renderModes(); renderGuide(); });
+          return b;
+        }));
+      }
+
+      function renumber() { state.quotes.forEach(function (q, i) { q.id = 'P' + (i + 1); }); }
+      function renderQueue() {
+        renumber();
+        $('qcount').textContent = String(state.quotes.length);
+        $('qadd').disabled = state.quotes.length >= MAX_QUOTES;
+        var box = $('queue');
+        box.replaceChildren.apply(box, state.quotes.map(function (q, i) {
+          var rm = el('button', { type: 'button', 'aria-label': 'Remove ' + q.id, text: '×' });
+          rm.addEventListener('click', function () { state.quotes.splice(i, 1); renderQueue(); });
+          return el('div', { 'class': 'q', title: q.snippet.slice(0, 200) }, [el('span', { text: q.id + (q.label ? ' · ' + q.label : '') + ': ' + q.snippet.slice(0, 40) }), rm]);
+        }));
+      }
+
+      function setLabel(id, text, primary) {
+        var b = $(id);
+        b.textContent = text;
+        b.setAttribute('class', primary ? 'act primary' : 'act');
+      }
+
+      function renderEndpoint() {
+        var on = state.configured;
+        $('pill').textContent = on ? '● ' + state.model : '● Offline';
+        $('pill').setAttribute('data-on', String(on));
+        $('actions').setAttribute('data-configured', String(on));
+        if (on) {
+          setLabel('model', 'Refine with Model', true);
+          setLabel('offline', 'Offline Template', false);
+          $('model').setAttribute('title', 'Rewrite with your configured model');
+          $('offline').setAttribute('title', 'Instant local template — zero network, 0ms');
+          $('hint').textContent = 'Model rewrites via ' + (state.host || 'your endpoint') + ' · Offline uses instant local template.';
+        } else {
+          setLabel('offline', 'Format Offline', true);
+          setLabel('model', 'Use Model', false);
+          $('model').setAttribute('title', 'Configure an OpenAI-compatible LLM in Settings → Plugins → Prompt Studio');
+          $('offline').setAttribute('title', 'Instant local template — zero network, 0ms');
+          $('hint').textContent = 'Offline = instant local template. Add an LLM in Settings → Plugins → Prompt Studio for AI rewrites.';
+        }
+        $('model').disabled = state.busy || !on;
+        $('offline').disabled = state.busy;
+      }
+
+      function show(res) {
+        state.output = res.output || '';
+        var has = !!(state.output || res.warning);
+        $('output').textContent = state.output;
+        $('source').textContent = res.source === 'model' ? 'Model · ' + (res.model || state.model) : 'Offline Template';
+        var warn = $('warning');
+        warn.textContent = res.warning || '';
+        warn.hidden = !res.warning;
+        $('copy').disabled = !state.output;
+        $('output').hidden = !state.output;
+        $('result').hidden = !has;
+        $('empty').hidden = has;
+        resetCopy();
+        $('copied').textContent = '';
+      }
+
+      function resetCopy() {
+        if (copyTimer && typeof clearTimeout === 'function') clearTimeout(copyTimer);
+        copyTimer = null;
+        $('copy').textContent = 'Copy';
+      }
+
+      function refine(useModel) {
+        if (state.busy || disposed) return;
+        state.busy = true; renderEndpoint();
+        var params = { mode: state.mode, rawInput: $('raw').value, quotes: state.quotes.map(function (q) { return { label: q.label, snippet: q.snippet }; }), useModel: useModel };
+        orca.plugin.request('prompt-studio-refine', params).then(function (res) { if (!disposed) show(res || {}); }, function () { if (!disposed) show({ source: 'offline', output: '', warning: 'Worker unavailable.' }); }).then(function () { state.busy = false; if (!disposed) renderEndpoint(); });
+      }
+
+      $('qadd').addEventListener('click', function () {
+        var snippet = $('qsnippet').value.trim();
+        if (!snippet || state.quotes.length >= MAX_QUOTES) return;
+        state.quotes.push({ id: '', label: $('qlabel').value.trim(), snippet: snippet });
+        $('qlabel').value = ''; $('qsnippet').value = ''; renderQueue();
+      });
+      $('qclear').addEventListener('click', function () { state.quotes = []; renderQueue(); });
+      $('offline').addEventListener('click', function () { refine(false); });
+      $('model').addEventListener('click', function () { refine(true); });
+      $('raw').addEventListener('keydown', function (e) {
+        if (e && e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+          if (e.preventDefault) e.preventDefault();
+          refine(state.configured);
+        }
+      });
+      $('copy').addEventListener('click', function () {
+        var write = navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(state.output) : Promise.reject();
+        write.then(function () {
+          $('copy').textContent = 'Copied';
+          $('copied').textContent = 'Copied to clipboard.';
+          if (copyTimer && typeof clearTimeout === 'function') clearTimeout(copyTimer);
+          copyTimer = typeof setTimeout === 'function' ? setTimeout(function () { copyTimer = null; if (!disposed) { $('copy').textContent = 'Copy'; $('copied').textContent = ''; } }, 1800) : null;
+        }, function () { $('copied').textContent = 'Copy blocked; select the text and copy manually.'; });
+      });
+
+      $('copy').disabled = true; $('result').hidden = true; $('empty').hidden = false;
+      renderQueue(); renderEndpoint();
+      orca.plugin.request('prompt-studio-get-state', {}).then(function (s) {
+        if (disposed || !s) return;
+        state.modes = s.modes || []; state.configured = !!(s.endpoint && s.endpoint.configured); state.model = (s.endpoint && s.endpoint.model) || ''; state.host = (s.endpoint && s.endpoint.endpointHost) || '';
+        if (state.modes.length && !state.modes.some(function (m) { return m.id === state.mode; })) state.mode = state.modes[0].id;
+        renderModes(); renderGuide(); renderAll(); renderEndpoint();
+        if (s.last) show(s.last);
+      }, function () { $('hint').textContent = 'Worker unavailable.'; });
+      window.addEventListener('pagehide', function () { disposed = true; });
+    })();
+  </script>
+</body>
+</html>
